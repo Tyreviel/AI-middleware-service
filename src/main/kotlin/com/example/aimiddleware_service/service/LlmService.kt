@@ -1,7 +1,6 @@
 package com.example.aimiddleware_service.service
 
-import com.example.aimiddleware_service.dto.ChatRequest
-import com.example.aimiddleware_service.dto.ChatResponse
+import com.example.aimiddleware_service.dto.*
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestClient
@@ -15,9 +14,10 @@ class LlmService(
     private val personalityService: PersonalityService,
     private val chatHistoryService: ChatHistoryService,
     @Value("\${openrouter.api.url}") private val apiUrl: String,
-    @Value("\${openrouter.api.key}") private val apiKey: String
+    @Value("\${openrouter.api.key}") private val apiKey: String,
+    restClientBuilder: RestClient.Builder
 ) {
-    private val restClient = RestClient.builder()
+    private val restClient = restClientBuilder
         .baseUrl(apiUrl)
         .defaultHeader("Authorization", "Bearer $apiKey")
         .defaultHeader("Content-Type", "application/json")
@@ -38,28 +38,23 @@ class LlmService(
 
         val systemPrompt = personalityService.getSystemPrompt(request.personality)
         
-        // This is where we will eventually call OpenRouter
-        // For now, I'll keep the simulation but wrap it in logic that could throw exceptions 
-        // to demonstrate the retry/advice mechanism if needed.
-        
-        // Example of how the real call would look:
-        /*
-        val responseBody = restClient.post()
-            .uri("/chat/completions")
-            .body(mapOf(
-                "model" to "openai/gpt-3.5-turbo",
-                "messages" to listOf(
-                    mapOf("role" to "system", "content" to systemPrompt),
-                    mapOf("role" to "user", "content" to request.question)
-                )
-            ))
-            .retrieve()
-            .body(ChatResponse::class.java) ?: throw RuntimeException("Empty response from AI")
-        */
+        val openRouterRequest = OpenRouterRequest(
+            messages = listOf(
+                Message(role = "system", content = systemPrompt),
+                Message(role = "user", content = request.question)
+            )
+        )
 
-        val simulatedAnswer = "[System: $systemPrompt] [Using API at $apiUrl] Processed for session ${request.sessionId}: ${request.question}"
-        val response = ChatResponse(answer = simulatedAnswer)
-        
+        val apiResponse = restClient.post()
+            .uri("/chat/completions")
+            .body(openRouterRequest)
+            .retrieve()
+            .body(OpenRouterResponse::class.java)
+
+        val answer = apiResponse?.choices?.firstOrNull()?.message?.content 
+            ?: "Error: Received empty response from the AI service."
+
+        val response = ChatResponse(answer = answer)
         chatHistoryService.recordCall(request.sessionId, request, response)
         
         return response
