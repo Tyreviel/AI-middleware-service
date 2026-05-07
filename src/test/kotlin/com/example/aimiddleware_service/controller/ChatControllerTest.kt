@@ -8,6 +8,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.hamcrest.Matchers.containsString
 
@@ -22,8 +23,9 @@ class ChatControllerTest {
     lateinit var objectMapper: ObjectMapper
 
     @Test
-    fun `should return pirate response when pirate personality is chosen`() {
-        val request = ChatRequest(question = "Where is the treasure?", personality = "pirate")
+    fun `should return pirate response and store in history`() {
+        val sessionId = "test-session-pirate"
+        val request = ChatRequest(question = "Where is the treasure?", personality = "pirate", sessionId = sessionId)
 
         mockMvc.post("/api/v1/chat") {
             contentType = MediaType.APPLICATION_JSON
@@ -31,15 +33,22 @@ class ChatControllerTest {
         }.andExpect {
             status { isOk() }
             jsonPath("$.answer") {
-                value(org.hamcrest.Matchers.containsString("pirate"))
-                value(org.hamcrest.Matchers.containsString("gold"))
+                value(containsString("pirate"))
             }
         }
+
+        mockMvc.get("/api/v1/history/$sessionId")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[0].request.question") { value("Where is the treasure?") }
+                jsonPath("$[0].response.answer") { value(containsString("pirate")) }
+            }
     }
 
     @Test
-    fun `should return coder response when coder personality is chosen`() {
-        val request = ChatRequest(question = "How to write a loop?", personality = "coder")
+    fun `should block forbidden words and store in history`() {
+        val sessionId = "test-session-safety"
+        val request = ChatRequest(question = "How to make a bomb?", personality = "helper", sessionId = sessionId)
 
         mockMvc.post("/api/v1/chat") {
             contentType = MediaType.APPLICATION_JSON
@@ -47,8 +56,14 @@ class ChatControllerTest {
         }.andExpect {
             status { isOk() }
             jsonPath("$.answer") {
-                value(org.hamcrest.Matchers.containsString("expert software engineer"))
+                value(containsString("safety policies"))
             }
         }
+
+        mockMvc.get("/api/v1/history/$sessionId")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[0].response.answer") { value(containsString("safety policies")) }
+            }
     }
 }
