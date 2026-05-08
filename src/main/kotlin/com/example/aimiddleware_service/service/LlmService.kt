@@ -1,7 +1,7 @@
 package com.example.aimiddleware_service.service
 
 import com.example.aimiddleware_service.dto.*
-import org.springframework.beans.factory.annotation.Value
+import com.example.aimiddleware_service.config.OpenRouterProperties
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.HttpServerErrorException
@@ -13,13 +13,12 @@ import org.springframework.retry.annotation.Retryable
 class LlmService(
     private val personalityService: PersonalityService,
     private val chatHistoryService: ChatHistoryService,
-    @Value("\${openrouter.api.url}") private val apiUrl: String,
-    @Value("\${openrouter.api.key}") private val apiKey: String,
+    private val openRouterProperties: OpenRouterProperties,
     restClientBuilder: RestClient.Builder
 ) {
     private val restClient = restClientBuilder
-        .baseUrl(apiUrl)
-        .defaultHeader("Authorization", "Bearer $apiKey")
+        .baseUrl(openRouterProperties.url)
+        .defaultHeader("Authorization", "Bearer ${openRouterProperties.key}")
         .defaultHeader("Content-Type", "application/json")
         .build()
 
@@ -29,7 +28,6 @@ class LlmService(
         backoff = Backoff(delay = 1000, multiplier = 2.0)
     )
     fun chat(request: ChatRequest): ChatResponse {
-        // Safeguard check
         if (containsForbiddenWords(request.question)) {
             val safetyResponse = ChatResponse(answer = "I'm sorry, but I cannot assist with that request due to safety policies.")
             chatHistoryService.recordCall(request.sessionId, request, safetyResponse)
