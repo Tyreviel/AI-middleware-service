@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Middleware Chat</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-robot"></i> AI Bridge</h2>
+            </div>
+            <div class="personality-selector">
+                <h3>Personality</h3>
+                <div class="personality-option active" data-personality="helper">
+                    <i class="fas fa-user-graduate"></i>
+                    <span>Helper</span>
+                </div>
+                <div class="personality-option" data-personality="pirate">
+                    <i class="fas fa-skull-crossbones"></i>
+                    <span>Pirate</span>
+                </div>
+                <div class="personality-option" data-personality="coder">
+                    <i class="fas fa-code"></i>
+                    <span>Coder</span>
+                </div>
+                <div class="personality-option" data-personality="philosopher">
+                    <i class="fas fa-brain"></i>
+                    <span>Philosopher</span>
+                </div>
+            </div>
+            <div class="session-info">
+                <h3>Session ID</h3>
+                <input type="text" id="sessionIdInput" placeholder="Enter session ID...">
+                <button id="updateSessionBtn">Update</button>
+            </div>
+        </aside>
+
+        <main class="chat-container">
+            <header class="chat-header">
+                <div class="current-personality">
+                    <span id="headerPersonality">Helper</span>
+                </div>
+                <button id="clearChatBtn"><i class="fas fa-trash"></i></button>
+            </header>
+            
+            <div class="messages-area" id="messagesArea">
+                <!-- Messages will appear here -->
+                <div class="message ai-message">
+                    <div class="bubble">
+                        Welcome! I am your AI bridge. Select a personality and start chatting.
+                    </div>
+                </div>
+            </div>
+
+            <form class="input-area" id="chatForm">
+                <input type="text" id="userInput" placeholder="Ask me anything..." required autocomplete="off">
+                <button type="submit" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+            </form>
+        </main>
+    </div>
+    <script src="js/app.js"></script>
+</body>
+</html>
